@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { CURRENT_LEGAL_VERSIONS } from './legal/versions.ts';
 
 // Legal documents: well-formed, versioned, and using the agreed terms. "משתמש" (user) is banned:
 // the documents and the Hebrew UI speak only of "גולש" (visitor) and "מפרסם" (advertiser).
@@ -41,4 +42,11 @@ test('the newest Hebrew documents never use the word "משתמש"', () => {
 test('the Hebrew interface never uses the word "משתמש"', () => {
   const he = readFileSync(new URL('./i18n/he.json', import.meta.url), 'utf8');
   assert.doesNotMatch(he, /משתמש/);
+});
+
+test('CURRENT_LEGAL_VERSIONS points at the newest Hebrew version of each document', () => {
+  for (const [doc, version] of Object.entries(CURRENT_LEGAL_VERSIONS)) {
+    const versions = files.filter((f) => f.startsWith(`${doc}.v`) && f.endsWith('.he.json')).map((f) => Number(/\.v(\d+)\./.exec(f)![1]));
+    assert.equal(Math.max(...versions), version, doc);
+  }
 });

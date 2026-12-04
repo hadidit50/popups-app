@@ -10,6 +10,7 @@ import { PopupForm } from '@/features/editor/PopupForm';
 import { useI18n } from '@/lib/i18n-client';
 import { emptyPopupForm, loadCities, loadPopupForm } from '@/lib/popup-editor';
 import { SignedInGate } from './Gate';
+import { ConsentGate } from './ConsentGate';
 import { useOrganizer } from './useOrganizer';
 
 /** New / edit pop-up for organizers. New submissions always go to the approval queue. */
@@ -43,6 +44,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
   if (mode === 'edit' && !existing.data) return <Alert tone="error">{t('details.notFoundTitle')}</Alert>;
 
   return (
+    <ConsentGate organizer={organizer.data}>
     <PopupForm
       key={id ?? 'new'}
       initial={existing.data ?? emptyPopupForm()}
@@ -51,5 +53,6 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
       organizerId={organizer.data.id}
       onSaved={() => router.push(`/business?notice=${mode === 'new' ? 'submitted' : 'updated'}`)}
     />
+    </ConsentGate>
   );
 }
