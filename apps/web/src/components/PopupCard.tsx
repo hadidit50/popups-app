@@ -63,7 +63,6 @@ export function PopupCard({ popup, href = `/p/${popup.slug}`, variant = 'large',
     : null;
   const meta = CATEGORIES[popup.category] ?? CATEGORIES.more;
   const place = formatDistance(i18n, popup.distance_km) ?? i18n.city(popup.city_slug, popup.city_name);
-  const free = popup.price_range === 'free' ? t('common.free') : null;
   const compact = variant === 'compact';
   const row = variant === 'row';
 
@@ -93,7 +92,6 @@ export function PopupCard({ popup, href = `/p/${popup.slug}`, variant = 'large',
           <StatusLine text={status} />
           <p className={styles.meta}>
             {place}
-            {free ? ` · ${free}` : ''}
           </p>
         </div>
       </Link>

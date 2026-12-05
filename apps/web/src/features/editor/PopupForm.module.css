@@ -5,6 +5,17 @@
 .check input { width: 24px; height: 24px; accent-color: var(--color-primary); }
 .hoursGroup { border: 1.5px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-sm); display: grid; gap: var(--space-sm); }
 .days { display: flex; flex-wrap: wrap; gap: 6px; }
+/* A chosen day is unmistakable: filled with the brand color and ticked. */
+.day {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: var(--touch); min-width: var(--touch); padding-inline: var(--space-sm);
+  border-radius: var(--radius-md); border: 1.5px dashed var(--color-border-strong);
+  background: var(--color-bg); color: var(--color-text-secondary); font-weight: 500;
+}
+.day:hover { background: var(--color-surface); }
+.day[aria-pressed='true'] {
+  border: 1.5px solid var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); font-weight: 700;
+}
 .photos { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-xs); }
 .photo { position: relative; border-radius: var(--radius-md); overflow: hidden; aspect-ratio: 1; background: var(--color-surface-pressed); }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
