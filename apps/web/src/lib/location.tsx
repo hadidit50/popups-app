@@ -50,31 +50,96 @@ function save(state: LocationState) {
   } catch {}
 }
 
+/** Meters between two points (good enough for "did they move?"). */
+function metersBetween(a: Place, b: Place): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+/** Smaller moves are ignored, so walking around doesn't reload every list. */
+const MOVE_THRESHOLD_M = 150;
+const GPS_OPTIONS: PositionOptions = { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 };
+
+/** True only if the visitor already allowed location, so a refresh never pops a permission prompt. */
+async function gpsAllowed(): Promise<boolean> {
+  try {
+    const status = await navigator.permissions?.query({ name: 'geolocation' });
+    return status?.state === 'granted';
+  } catch {
+    return false;
+  }
+}
+
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LocationState>({ kind: 'unset' });
   const [ready, setReady] = useState(false);
   const { t } = useI18n();
-
-  useEffect(() => {
-    setState(load());
-    setReady(true);
-  }, []);
 
   const update = useCallback((next: LocationState) => {
     setState(next);
     save(next);
   }, []);
 
+  /** A new GPS fix: replace the saved one when it moved enough (or when we had none). */
+  const applyFix = useCallback((pos: GeolocationPosition) => {
+    const fresh: Place = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    setState((prev) => {
+      if (prev.kind === 'gps' && metersBetween(prev.place, fresh) < MOVE_THRESHOLD_M) return prev;
+      // The visitor picked a city or "everywhere" meanwhile: respect that.
+      if (prev.kind === 'city' || prev.kind === 'everywhere') return prev;
+      const next: LocationState = { kind: 'gps', place: fresh };
+      save(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const saved = load();
+    setState(saved);
+    setReady(true);
+    // A saved GPS position may be days old: quietly ask the device again (no prompt).
+    if (saved.kind === 'gps' && 'geolocation' in navigator) {
+      void gpsAllowed().then((ok) => {
+        if (ok) navigator.geolocation.getCurrentPosition(applyFix, () => undefined, GPS_OPTIONS);
+      });
+    }
+  }, [applyFix]);
+
+  // While we use the device location, follow the visitor as they move (only when the tab is visible).
+  const following = state.kind === 'gps';
+  useEffect(() => {
+    if (!following || !('geolocation' in navigator)) return;
+    let id: number | null = null;
+    const start = () => {
+      if (id === null && document.visibilityState === 'visible') id = navigator.geolocation.watchPosition(applyFix, () => undefined, GPS_OPTIONS);
+    };
+    const stop = () => {
+      if (id !== null) navigator.geolocation.clearWatch(id);
+      id = null;
+    };
+    const onVisibility = () => (document.visibilityState === 'visible' ? start() : stop());
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [following, applyFix]);
+
   const requestGps = useCallback(() => {
     if (!('geolocation' in navigator)) {
       update({ kind: 'denied' });
       return;
     }
-    setState({ kind: 'locating' });
+    // Always ask the device for a fresh position. If we already have one, keep showing it meanwhile.
+    setState((prev) => (prev.kind === 'gps' ? prev : { kind: 'locating' }));
     navigator.geolocation.getCurrentPosition(
       (pos) => update({ kind: 'gps', place: { lat: pos.coords.latitude, lng: pos.coords.longitude } }),
-      () => update({ kind: 'denied' }),
-      { enableHighAccuracy: false, timeout: 12_000, maximumAge: 5 * 60_000 },
+      () => setState((prev) => (prev.kind === 'gps' ? prev : { kind: 'denied' })),
+      GPS_OPTIONS,
     );
   }, [update]);
 
