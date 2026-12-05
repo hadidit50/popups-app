@@ -1,6 +1,25 @@
 .feed { display: grid; gap: var(--space-xl); padding-top: var(--space-md); }
 .header { display: grid; gap: var(--space-md); }
-.intro { display: grid; gap: var(--space-sm); justify-items: start; }
+.intro { display: grid; gap: var(--space-xs); justify-items: start; }
+/* The home hero: one soft brand-colored block with the title, the location and the search. */
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: grid; gap: var(--space-lg);
+  padding: var(--space-xl) var(--space-lg) var(--space-lg);
+  border-radius: var(--radius-xl);
+  background: var(--color-primary-soft);
+}
+/* Decorative "pop" circles, kept away from the text. */
+.hero::before, .hero::after {
+  content: ''; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: var(--color-primary); opacity: 0.08;
+}
+.hero::before { width: 220px; height: 220px; inset-inline-end: -70px; top: -90px; }
+.hero::after { width: 120px; height: 120px; inset-inline-end: 90px; bottom: -70px; opacity: 0.06; }
+.subtitle { color: var(--color-text-secondary); font-size: 1.0625rem; line-height: 1.5; max-width: 34rem; }
+/* White search field on the tinted block. */
+.hero input { background: var(--color-bg); box-shadow: var(--shadow-card); }
+.hero input:hover { background: var(--color-bg); border-color: var(--color-border-strong); }
 .tools { display: grid; gap: var(--space-sm); }
 .section { display: grid; gap: var(--space-sm); }
 .nearbyEmpty { display: grid; gap: var(--space-xxs); padding: var(--space-md); border-radius: var(--radius-lg); background: var(--color-surface); }
@@ -16,4 +35,5 @@
 .feed > *, .section > *, .tools > *, .stickyFilters > * { min-width: 0; }
 @media (min-width: 900px) {
   .feed { gap: var(--space-xxl); padding-top: var(--space-xl); }
+  .hero { padding: var(--space-xxl) var(--space-xxl) var(--space-xl); }
 }

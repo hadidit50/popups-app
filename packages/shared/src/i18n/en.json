@@ -81,6 +81,7 @@
   },
   "discover": {
     "title": "Pop-ups and markets near you",
+    "subtitle": "Pop-ups, markets and limited-time events, all in one place.",
     "placeholderTitle": "The feed is on its way!",
     "placeholderBody": "Hot pop-ups, what's near you and what's on this weekend will show up here. Meanwhile, take a look at the design.",
     "openPreview": "Open the design preview",

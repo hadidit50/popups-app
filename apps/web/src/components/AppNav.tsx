@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { LANG_COOKIE, LANG_NAMES, LANGS, localePath, splitLangPath, type Lang } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n-client';
 import { AccessibilityMenu } from './AccessibilityMenu';
+import { BrandMark } from './BrandMark';
 import { Icon, type IconName } from './Icon';
 import styles from './AppNav.module.css';
 
@@ -44,7 +45,8 @@ function AppNavView({ pathname: fullPath }: { pathname: string }) {
         <div className={styles.headerInner}>
           <Link href="/" className={styles.logo} aria-label={`${t('app.name')} – ${t('common.home')}`}>
             {/* The brand is Latin text: keep its word order inside the RTL page. */}
-            <bdi dir="ltr">
+            <BrandMark size={34} />
+            <bdi dir="ltr" className={styles.wordmark}>
               WHATS <span>POPPIN</span>
             </bdi>
           </Link>

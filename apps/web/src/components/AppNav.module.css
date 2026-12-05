@@ -13,8 +13,11 @@
   /* Enlarged text (browser zoom or the accessibility menu): wrap instead of overflowing. */
   flex-wrap: wrap; row-gap: 0;
 }
-.logo { white-space: nowrap; flex: none; font-size: 1.3125rem; font-weight: 800; letter-spacing: -0.01em; color: var(--color-text); display: inline-flex; align-items: center; min-height: var(--touch); }
-.logo span { color: var(--color-primary); }
+.logo { white-space: nowrap; flex: none; font-size: 1.3125rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--color-text); display: inline-flex; align-items: center; gap: 10px; min-height: var(--touch); }
+.logo svg { flex: none; border-radius: 9px; transition: transform 180ms ease-out; }
+.logo:hover svg { transform: rotate(-6deg) scale(1.05); }
+.wordmark span { color: var(--color-primary); }
+@media (prefers-reduced-motion: reduce) { .logo svg { transition: none; } .logo:hover svg { transform: none; } }
 .tools { display: flex; align-items: center; gap: var(--space-xs); flex: none; }
 .langs { display: flex; align-items: center; gap: 2px; color: var(--color-text-secondary); flex: none; }
 .lang {
@@ -27,7 +30,10 @@
 /* Small phones: the logo and both language links must fit on one line. */
 @media (max-width: 420px) {
   .headerInner { gap: var(--space-xs); }
-  .logo { font-size: 1.1875rem; }
+  /* Two-line lockup next to the mark, so the logo and both language links share one line. */
+  .logo { font-size: 1.0625rem; gap: 8px; line-height: 0.95; }
+  .logo svg { width: 36px; height: 36px; }
+  .wordmark { display: grid; text-align: start; }
   .langs > svg { display: none; }
   .tools { gap: 2px; }
   .lang { padding-inline: 6px; }
