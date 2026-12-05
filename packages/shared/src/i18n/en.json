@@ -541,8 +541,7 @@
     "previousVersions": "Previous versions",
     "versionLink": "Version {{version}} ({{date}})",
     "archived": "This is a previous version of the document and is no longer in effect.",
-    "currentVersion": "Go to the current version",
-    "appliesToAdvertisers": "Publishing on the platform is subject to the advertiser agreement and the terms of use."
+    "currentVersion": "Go to the current version"
   },
   "contact": {
     "title": "Contact us",
@@ -622,5 +621,27 @@
     "androidStep2": "Choose \"Install app\" or \"Add to Home screen\".",
     "step3": "Confirm, and the icon appears on your home screen.",
     "done": "Got it"
+  },
+  "consent": {
+    "before": "I have read and agree to the ",
+    "agreement": "advertiser agreement",
+    "between": " and the ",
+    "terms": "terms of use",
+    "required": "To continue, confirm that you have read and agree to the agreement and the terms of use.",
+    "saveFailed": "We couldn't save your confirmation. Please try again in a moment.",
+    "emailNote": "A copy of the agreement will be sent to your email.",
+    "reacceptTitle": "Approve the advertiser agreement",
+    "reacceptBody": "To keep publishing, please approve the current version of the advertiser agreement (version {{version}}).",
+    "reacceptCta": "Approve and continue",
+    "promoteEmailLine": "I approved the advertiser agreement (version {{version}}): {{link}}"
+  },
+  "consentEmail": {
+    "subject": "Confirmation: advertiser agreement (version {{version}})",
+    "hello": "Hello {{business}},",
+    "body": "You approved the advertiser agreement (version {{version}}) and the terms of use (version {{termsVersion}}) on {{date}} at {{time}}.",
+    "linkAgreement": "Read the agreement you approved",
+    "linkTerms": "Read the terms of use",
+    "keep": "We recommend keeping this email.",
+    "signature": "WHATS POPPIN"
   }
 }

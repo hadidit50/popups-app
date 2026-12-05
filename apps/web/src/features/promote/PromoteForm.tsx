@@ -6,7 +6,10 @@ import { Button } from '@/components/Button';
 import { FilterChip } from '@/components/Chip';
 import { Alert, FormCard, Segmented, TextArea, TextField } from '@/components/Form';
 import { Icon } from '@/components/Icon';
+import { CURRENT_LEGAL_VERSIONS } from '@whats-poppin/shared/src/legal/versions';
+import { AgreementCheckbox } from '@/components/AgreementCheckbox';
 import { openEmail } from '@/lib/compose';
+import { recordConsent } from '@/lib/consent';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { useI18n } from '@/lib/i18n-client';
 
@@ -57,6 +60,8 @@ export function PromoteForm() {
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState<string | null>(null);
 
   if (!CONTACT_EMAIL) return <Alert tone="info">{t('contact.notConfigured')}</Alert>;
 
@@ -66,6 +71,13 @@ export function PromoteForm() {
       return;
     }
     setError(null);
+    if (!agreed) {
+      setAgreeError(t('consent.required'));
+      return;
+    }
+    const version = CURRENT_LEGAL_VERSIONS.advertisers;
+    // Recorded in the background: the email window has to open right away (pop-up blockers).
+    void recordConsent({ context: 'promote', businessName: business.trim(), phone: phone.trim() || undefined });
     const lines = [
       `${t('promote.popup')}: ${popup.trim()}`,
       `${t('promote.where')}: ${placements.map((p) => t(`promote.placements.${p}.title`)).join(', ') || '—'}`,
@@ -73,6 +85,7 @@ export function PromoteForm() {
       `${t('promote.business')}: ${business.trim()}`,
       phone.trim() ? `${t('promote.phone')}: ${phone.trim()}` : '',
       notes.trim() ? `\n${notes.trim()}` : '',
+      `\n${t('consent.promoteEmailLine', { version, link: `${window.location.origin}${href(`/legal/advertisers/${version}`)}` })}`,
     ].filter(Boolean);
     openEmail(kind, t('promote.subject', { business: business.trim() }), lines.join('\n'));
   };
@@ -105,6 +118,14 @@ export function PromoteForm() {
       <TextField label={t('promote.business')} value={business} autoComplete="organization" onChange={(e) => setBusiness(e.target.value)} />
       <TextField label={t('promote.phone')} optional type="tel" inputMode="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <TextArea label={t('promote.notes')} optional rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <AgreementCheckbox
+        checked={agreed}
+        onChange={(v) => {
+          setAgreed(v);
+          if (v) setAgreeError(null);
+        }}
+        error={agreeError}
+      />
       <p className="t-body-strong" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
         <Icon name="clock-outline" size={20} />
         {t('promote.promise')}

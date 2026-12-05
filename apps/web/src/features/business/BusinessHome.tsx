@@ -8,7 +8,10 @@ import { Alert, FormCard, TextField } from '@/components/Form';
 import { Icon } from '@/components/Icon';
 import { PopupCardSkeleton } from '@/components/Skeleton';
 import { useAuth } from '@/lib/auth';
+import { AgreementCheckbox } from '@/components/AgreementCheckbox';
+import { recordConsent } from '@/lib/consent';
 import { useI18n } from '@/lib/i18n-client';
+import { ConsentGate } from './ConsentGate';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { SignedInGate } from './Gate';
 import { useOrganizer } from './useOrganizer';
@@ -40,6 +43,7 @@ function BusinessInner({ notice }: { notice?: 'submitted' | 'updated' | null }) 
   if (organizer.error) return <Alert tone="error">{t('admin.loadFailed')}</Alert>;
   if (!organizer.data) return <SetupBusiness />;
   return (
+    <ConsentGate organizer={organizer.data}>
     <div className={styles.stack}>
       {notice ? <Alert tone="ok">{t(`business.${notice}`)}</Alert> : null}
       <div className={styles.headRow}>
@@ -51,6 +55,7 @@ function BusinessInner({ notice }: { notice?: 'submitted' | 'updated' | null }) 
       <OwnPopups organizerId={organizer.data.id} />
       <p className="t-meta t-secondary">{t('business.proTeaser')}</p>
     </div>
+    </ConsentGate>
   );
 }
 
@@ -62,6 +67,8 @@ function SetupBusiness() {
   const [phone, setPhone] = useState('');
   const [instagram, setInstagram] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const create = async () => {
@@ -69,13 +76,26 @@ function SetupBusiness() {
       setError(t('form.required'));
       return;
     }
+    if (!agreed) {
+      setAgreeError(t('consent.required'));
+      return;
+    }
     setBusy(true);
-    const { error: err } = await getSupabaseBrowserClient()!
+    const { data, error: err } = await getSupabaseBrowserClient()!
       .from('organizers')
-      .insert({ owner_id: user!.id, name: name.trim(), contact_phone: phone.trim() || null, contact_email: user!.email, instagram_url: instagram.trim() || null });
+      .insert({ owner_id: user!.id, name: name.trim(), contact_phone: phone.trim() || null, contact_email: user!.email, instagram_url: instagram.trim() || null })
+      .select('id')
+      .single();
+    if (err) {
+      setBusy(false);
+      setError(t('form.saveFailed', { message: err.message }));
+      return;
+    }
+    // If saving the consent fails, the advertiser area asks for it again before anything is published.
+    await recordConsent({ context: 'signup', businessName: name.trim(), phone: phone.trim() || undefined, organizerId: data.id as string });
     setBusy(false);
-    if (err) setError(t('form.saveFailed', { message: err.message }));
-    else await qc.invalidateQueries({ queryKey: ['organizer'] });
+    await qc.invalidateQueries({ queryKey: ['organizer'] });
+    await qc.invalidateQueries({ queryKey: ['consent-status'] });
   };
 
   return (
@@ -91,6 +111,15 @@ function SetupBusiness() {
         <TextField label={t('business.name')} value={name} onChange={(e) => setName(e.target.value)} error={error} autoComplete="organization" />
         <TextField label={t('business.phone')} type="tel" dir="ltr" optional value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
         <TextField label={t('form.instagram')} type="url" dir="ltr" optional value={instagram} onChange={(e) => setInstagram(e.target.value)} />
+        <AgreementCheckbox
+          checked={agreed}
+          onChange={(v) => {
+            setAgreed(v);
+            if (v) setAgreeError(null);
+          }}
+          error={agreeError}
+        />
+        <p className="t-meta t-secondary">{t('consent.emailNote')}</p>
         <Button type="submit" loading={busy} fullWidth icon="store-plus-outline">
           {t('business.createBusiness')}
         </Button>

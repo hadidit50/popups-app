@@ -1,0 +1,8 @@
+.wrap { display: grid; gap: var(--space-xxs); }
+.row { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: var(--touch); cursor: pointer; }
+.box {
+  flex: none; width: 24px; height: 24px; margin-top: 2px;
+  accent-color: var(--color-primary);
+}
+.link { color: var(--color-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.error { color: var(--color-error); font-weight: 600; }

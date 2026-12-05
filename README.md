@@ -102,6 +102,8 @@
 | `VAPID_PRIVATE_KEY` | לתזכורות | מפתח Push פרטי. סודי |
 | `CRON_SECRET` | לתזכורות | מחרוזת אקראית ארוכה. Vercel משתמש בה כדי להפעיל את שליחת התזכורות פעם ביום |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | מומלץ | מייל ליצירת קשר. משמש בעמוד "צרו קשר", בהצהרת הנגישות, בתנאי השימוש ובמדיניות הפרטיות |
+| `RESEND_API_KEY` | למפרסמים | מפתח של Resend (resend.com) לשליחת מייל אישור עם עותק ההסכם. סודי |
+| `EMAIL_FROM` | לא | כתובת השולח של מיילי האתר (ברירת מחדל: `WHATS POPPIN <hello@whatspoppin.co.il>`) |
 | `VAPID_SUBJECT` | לא | `mailto:` של כתובת ליצירת קשר (ברירת מחדל: hello@whatspoppin.app) |
 | `GOOGLE_MAPS_API_KEY` | לא | איתור כתובות מדויק יותר בעברית. בלעדיו האתר משתמש ב-OpenStreetMap, בחינם |
 
