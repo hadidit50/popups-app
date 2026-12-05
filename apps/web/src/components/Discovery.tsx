@@ -66,15 +66,14 @@ export function SearchBox({ initial = '' }: { initial?: string }) {
   );
 }
 
-export type QuickFilter = 'open_now' | 'today' | 'this_weekend' | 'free_only';
-const QUICK_FILTERS: { key: QuickFilter; label: string; icon: 'clock-outline' | 'calendar-clock' | 'calendar-weekend' | 'ticket-outline' }[] = [
+export type QuickFilter = 'open_now' | 'today' | 'this_weekend';
+const QUICK_FILTERS: { key: QuickFilter; label: string; icon: 'clock-outline' | 'calendar-clock' | 'calendar-weekend' }[] = [
   { key: 'open_now', label: 'filters.openNow', icon: 'clock-outline' },
   { key: 'today', label: 'filters.today', icon: 'calendar-clock' },
   { key: 'this_weekend', label: 'filters.weekend', icon: 'calendar-weekend' },
-  { key: 'free_only', label: 'filters.free', icon: 'ticket-outline' },
 ];
 
-/** "פתוח עכשיו / היום / בסופ״ש / חינם" toggles. */
+/** "פתוח עכשיו / היום / בסופ״ש" toggles. */
 export function QuickFilters({
   value,
   onChange,

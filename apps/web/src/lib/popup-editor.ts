@@ -186,6 +186,22 @@ export async function loadPopupForm(id: string): Promise<PopupFormValues | null>
 }
 
 /** Insert or update. Returns the pop-up's slug. */
+/** "@mybrand", "mybrand", "instagram.com/mybrand" or a full link → "https://instagram.com/mybrand". */
+export function instagramUrl(input: string): string | null {
+  const v = input.trim();
+  if (!v) return null;
+  const handle = /^@?([A-Za-z0-9._]{1,30})$/.exec(v);
+  if (handle) return `https://instagram.com/${handle[1]}`;
+  return websiteUrl(v);
+}
+
+/** "mysite.co.il" → "https://mysite.co.il". */
+export function websiteUrl(input: string): string | null {
+  const v = input.trim();
+  if (!v) return null;
+  return /^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, '')}`;
+}
+
 export async function savePopupForm(
   v: PopupFormValues,
   opts: { cities: City[]; organizerId?: string | null; asAdmin?: boolean },
@@ -215,8 +231,8 @@ export async function savePopupForm(
     parking_available: triToBool(v.parking),
     kid_friendly: triToBool(v.kids),
     accessibility_notes: v.accessibility_notes.trim() || null,
-    instagram_url: v.instagram_url.trim() || null,
-    website_url: v.website_url.trim() || null,
+    instagram_url: instagramUrl(v.instagram_url),
+    website_url: websiteUrl(v.website_url),
   };
   if (opts.asAdmin) {
     row.status = v.status;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { CATEGORY_LIST, type PriceRange, type PopupStatusDb } from '@whats-poppin/shared';
+import { CATEGORY_LIST, type PopupStatusDb } from '@whats-poppin/shared';
 import { Button } from '@/components/Button';
 import { FilterChip } from '@/components/Chip';
 import { Alert, FormCard, Segmented, SelectField, TextArea, TextField, formStyles } from '@/components/Form';
@@ -194,7 +194,7 @@ export function PopupForm({ initial, cities, mode, organizerId, onSaved }: Popup
                       key={day}
                       type="button"
                       aria-pressed={g.days.includes(day)}
-                      className={formStyles.segment}
+                      className={styles.day}
                       onClick={() =>
                         set(
                           'hours',
@@ -204,13 +204,17 @@ export function PopupForm({ initial, cities, mode, organizerId, onSaved }: Popup
                         )
                       }
                     >
+                      {g.days.includes(day) ? <Icon name="check" size={18} /> : null}
                       {name}
                     </button>
                   ))}
                 </div>
+                <p className="t-meta t-secondary" aria-live="polite">
+                  {g.days.length ? t('form.daysChosen', { days: g.days.map((d) => weekdays[d]).join(', ') }) : t('form.daysNone')}
+                </p>
                 <div className={styles.twoCols}>
-                  <TextField label={t('form.opens')} type="time" value={g.opens} onChange={(e) => set('hours', v.hours.map((h, i) => (i === gi ? { ...h, opens: e.target.value } : h)))} />
-                  <TextField label={t('form.closes')} type="time" value={g.closes} onChange={(e) => set('hours', v.hours.map((h, i) => (i === gi ? { ...h, closes: e.target.value } : h)))} />
+                  <TimeSelect label={t('form.opens')} value={g.opens} onChange={(val) => set('hours', v.hours.map((h, i) => (i === gi ? { ...h, opens: val } : h)))} />
+                  <TimeSelect label={t('form.closes')} value={g.closes} onChange={(val) => set('hours', v.hours.map((h, i) => (i === gi ? { ...h, closes: val } : h)))} />
                 </div>
                 {v.hours.length > 1 ? (
                   <Button variant="ghost" size="medium" icon="delete-outline" onClick={() => set('hours', v.hours.filter((_, i) => i !== gi))}>
@@ -260,18 +264,22 @@ export function PopupForm({ initial, cities, mode, organizerId, onSaved }: Popup
       </FormCard>
 
       <FormCard title={t('form.stepMore')}>
-        <Segmented<PriceRange>
-          legend={t('form.price')}
-          value={v.price_range}
-          onChange={(val) => set('price_range', val)}
-          options={(['free', 'low', 'medium', 'high'] as const).map((p) => ({ value: p, label: t(`price.${p}`) }))}
-        />
         {tri(t('details.wheelchair'), 'wheelchair')}
         {tri(t('details.parking'), 'parking')}
         {tri(t('details.kids'), 'kids')}
         <TextArea label={t('form.accessibilityNotes')} value={v.accessibility_notes} optional rows={2} onChange={(e) => set('accessibility_notes', e.target.value)} />
-        <TextField label={t('form.instagram')} type="url" dir="ltr" optional placeholder="https://instagram.com/…" value={v.instagram_url} onChange={(e) => set('instagram_url', e.target.value)} />
-        <TextField label={t('form.website')} type="url" dir="ltr" optional placeholder="https://…" value={v.website_url} onChange={(e) => set('website_url', e.target.value)} />
+        <TextField
+          label={t('form.instagram')}
+          hint={t('form.instagramHint')}
+          dir="ltr"
+          optional
+          autoCapitalize="none"
+          autoCorrect="off"
+          placeholder="@mybrand"
+          value={v.instagram_url}
+          onChange={(e) => set('instagram_url', e.target.value)}
+        />
+        <TextField label={t('form.website')} inputMode="url" autoCapitalize="none" dir="ltr" optional placeholder="https://…" value={v.website_url} onChange={(e) => set('website_url', e.target.value)} />
       </FormCard>
 
       {mode === 'admin' ? (
@@ -295,5 +303,23 @@ export function PopupForm({ initial, cities, mode, organizerId, onSaved }: Popup
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Every half hour from 00:00 to 23:30, on a 24-hour clock: one list, no AM/PM, no wrap-around. */
+const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+
+function TimeSelect({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const current = value.slice(0, 5);
+  // Keep an existing odd time (e.g. 10:15) selectable instead of silently changing it.
+  const options = TIMES.includes(current) ? TIMES : [...TIMES, current].sort();
+  return (
+    <SelectField label={label} value={current} dir="ltr" onChange={(e) => onChange(e.target.value)}>
+      {options.map((tm) => (
+        <option key={tm} value={tm}>
+          {tm}
+        </option>
+      ))}
+    </SelectField>
   );
 }

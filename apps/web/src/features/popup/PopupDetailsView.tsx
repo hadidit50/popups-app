@@ -66,7 +66,6 @@ export function PopupDetailsView({ popup }: Props) {
                 ) : null}
                 {t(`categories.${meta.slug}`)}
               </Link>
-              {popup.price_range === 'free' ? <span className="t-meta-strong">{t('common.free')}</span> : null}
             </div>
             <h1 className="t-display">{popup.title}</h1>
             {popup.short_description ? <p className="t-body t-secondary">{popup.short_description}</p> : null}
@@ -104,14 +103,6 @@ export function PopupDetailsView({ popup }: Props) {
             </h2>
             <p className="t-body-strong">{t('details.dates', { from, to })}</p>
             <HoursTable hours={popup.hours} timezone={popup.timezone} />
-          </section>
-
-          <section className={styles.card} aria-labelledby="price">
-            <h2 id="price" className={`t-heading ${styles.cardTitle}`}>
-              <Icon name="ticket-outline" size={22} />
-              {t('details.price')}
-            </h2>
-            <p className="t-body">{t(`details.priceText.${popup.price_range}`)}</p>
           </section>
 
           <section className={styles.card} aria-labelledby="access">
