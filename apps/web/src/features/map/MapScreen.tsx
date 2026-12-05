@@ -68,11 +68,8 @@ export function MapScreen() {
 
   const onNearMe = () => {
     setSelected(null);
-    if (state.kind === 'gps' && place) {
-      goTo(place, radiusKm, true);
-      setPanelOpen(true);
-      return;
-    }
+    // Show the last known spot right away, then move when the fresh position arrives.
+    if (state.kind === 'gps' && place) goTo(place, radiusKm, true);
     wantsNearMe.current = true;
     requestGps();
     setPanelOpen(true);
