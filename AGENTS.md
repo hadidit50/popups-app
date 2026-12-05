@@ -16,6 +16,7 @@
 - Sponsored items must always render `SponsoredTag`.
 - Legal documents (terms, privacy, accessibility, advertiser agreement) are versioned data in `packages/shared/src/legal/docs/<doc>.v<N>.<lang>.json`, rendered by `features/legal/LegalPage.tsx`. Never edit a published version: add the next version (old ones stay at `/legal/<doc>/<N>`). Terms: "גולש" (visitor), "מפרסם" (advertiser), "החברה", "הפלטפורמה"; never "משתמש" (tested). Hebrew is the binding text; `npm run legal:docx` builds the Word file for legal review.
 - Country/city/timezone are data. Never hard-code Israel outside seed data and defaults.
+- Design help: the `ui-ux-pro-max` skill (`.claude/skills/ui-ux-pro-max`, MIT, from nextlevelbuilder/ui-ux-pro-max-skill) gives general UI/UX advice. The rules above win: our tokens, 48px touch targets, 15px minimum text, logical CSS/RTL. Don't import its palettes or fonts into the site without asking.
 
 ## Commands
 - `npm test` — shared unit tests · `npm run typecheck` · `npm run build` — web build · `npm run db:test` — setup.sql + SQL tests on a local Postgres/PostGIS
