@@ -59,6 +59,7 @@ export interface City {
   id: number;
   slug: string;
   name_he: string;
+  name_en?: string;
   timezone: string | null;
   country_code: string;
 }
@@ -122,12 +123,33 @@ function slugify(title: string) {
   return `${latin || 'popup'}-${suffix}`;
 }
 
+/** A town's name in the visitor's language (translations for the main cities, else the database names). */
+export function cityLabel(i18n: { lang: string; city: (slug: string, fallback: string) => string }, c: Pick<City, 'slug' | 'name_he' | 'name_en'>): string {
+  return i18n.city(c.slug, i18n.lang === 'en' && c.name_en ? c.name_en : c.name_he);
+}
+
+/** Items for CityPicker: shown in the visitor's language, findable by Hebrew or English name. */
+export function cityItems(i18n: { lang: string; city: (slug: string, fallback: string) => string }, cities: City[], valueOf: (c: City) => string = (c) => c.slug) {
+  return cities.map((c) => ({ value: valueOf(c), label: cityLabel(i18n, c), alt: [c.name_he, c.name_en ?? ''].filter(Boolean) }));
+}
+
 export async function loadCities(): Promise<City[]> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return [];
-  const { data, error } = await supabase.from('cities').select('id, slug, name_he, timezone, country_code').order('sort_order');
-  if (error) throw new Error(error.message);
-  return (data ?? []) as City[];
+  // Over a thousand localities: read them in pages (the API returns at most 1,000 rows at a time).
+  const all: City[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from('cities')
+      .select('id, slug, name_he, name_en, timezone, country_code')
+      .order('sort_order')
+      .order('name_he')
+      .range(from, from + 999);
+    if (error) throw new Error(error.message);
+    all.push(...((data ?? []) as City[]));
+    if (!data || data.length < 1000) break;
+  }
+  return all;
 }
 
 /** Loads an existing pop-up into form values (organizer: own pop-ups only; admin: any). */

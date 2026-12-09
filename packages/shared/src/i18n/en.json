@@ -234,7 +234,9 @@
     "sheetTitle": "Where are you?",
     "sheetBody": "We'll sort pop-ups by what's closest.",
     "everywhere": "Whole country (no location)",
-    "unknown": "Set location"
+    "unknown": "Set location",
+    "searchLabel": "Search for a town",
+    "popular": "Main cities"
   },
   "list": {
     "titles": {
@@ -386,7 +388,7 @@
     "shortHint": "Up to 140 characters.",
     "description": "Full description",
     "category": "Category",
-    "city": "City",
+    "city": "City or town",
     "chooseCity": "Choose a city",
     "address": "Address",
     "addressHint": "Street and number, or the venue name.",
@@ -431,7 +433,11 @@
     "saveFailed": "Saving failed: {{message}}",
     "uploadFailed": "The photo couldn't be uploaded. Try another one.",
     "status": "Status",
-    "optional": "(optional)"
+    "optional": "(optional)",
+    "citySearchPlaceholder": "Type a name, e.g. Haifa",
+    "cityResults": "{{count}} places found",
+    "cityNoResults": "No place with that name. Try another spelling.",
+    "cityChange": "Change the town ({{city}})"
   },
   "admin": {
     "title": "Admin",
@@ -684,7 +690,7 @@
     "problems": {
       "title": "Name missing",
       "category": "Unknown category. Options: {{list}}",
-      "city": "Unknown city. Options: {{list}}",
+      "city": "No town with this name. Check the spelling (e.g. Haifa).",
       "address": "Address missing",
       "start_date": "Start date not valid (e.g. 20/12/2026)",
       "end_date": "End date not valid (e.g. 27/12/2026)",

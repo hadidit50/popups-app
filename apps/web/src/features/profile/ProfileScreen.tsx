@@ -1,18 +1,19 @@
 'use client';
 
 import { Link } from '@/components/Link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CATEGORY_LIST } from '@whats-poppin/shared';
 import { Button, ButtonLink } from '@/components/Button';
 import { FilterChip } from '@/components/Chip';
-import { Alert, FormCard, SelectField } from '@/components/Form';
+import { Alert, FormCard } from '@/components/Form';
 import { Icon, isIconName, type IconName } from '@/components/Icon';
 import { ConnectionCheck } from '@/features/dev/ConnectionCheck';
 import { NotificationSettings } from '@/features/notifications/NotificationSettings';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n-client';
-import { loadCities } from '@/lib/popup-editor';
+import { CityPicker } from '@/components/CityPicker';
+import { cityItems, loadCities } from '@/lib/popup-editor';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import styles from './ProfileScreen.module.css';
 
@@ -122,9 +123,11 @@ function AccountActions() {
 }
 
 function Preferences() {
-  const { t, city } = useI18n();
+  const i18nForCities = useI18n();
+  const { t } = i18nForCities;
   const { profile, user, refreshProfile } = useAuth();
   const cities = useQuery({ queryKey: ['cities'], queryFn: loadCities, staleTime: Infinity });
+  const homeItems = useMemo(() => cityItems(i18nForCities, cities.data ?? [], (c) => String(c.id)), [i18nForCities, cities.data]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [homeCity, setHomeCity] = useState<string>('');
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -165,22 +168,16 @@ function Preferences() {
           ))}
         </div>
       </fieldset>
-      <SelectField
+      <CityPicker
         label={t('profile.homeArea')}
         optional
+        items={homeItems}
         value={homeCity}
-        onChange={(e) => {
+        onChange={(id) => {
           setState('idle');
-          setHomeCity(e.target.value);
+          setHomeCity(id);
         }}
-      >
-        <option value="">{t('profile.homeAreaNone')}</option>
-        {(cities.data ?? []).map((c) => (
-          <option key={c.id} value={c.id}>
-            {city(c.slug, c.name_he)}
-          </option>
-        ))}
-      </SelectField>
+      />
       <Button icon="check-bold" loading={state === 'saving'} onClick={() => void save()}>
         {state === 'saved' ? t('profile.saved') : t('profile.save')}
       </Button>
