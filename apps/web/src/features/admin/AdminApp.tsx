@@ -18,9 +18,10 @@ import { useI18n } from '@/lib/i18n-client';
 import { emptyPopupForm, loadCities, loadPopupForm } from '@/lib/popup-editor';
 import { addSamplePopups, countSamplePopups, removeSamplePopups } from '@/lib/sample-popups';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { AdminImport } from './AdminImport';
 import styles from './Admin.module.css';
 
-const TABS = ['queue', 'popups', 'new', 'promotions', 'stats'] as const;
+const TABS = ['queue', 'popups', 'new', 'import', 'promotions', 'stats'] as const;
 type Tab = (typeof TABS)[number] | 'edit';
 
 const db = () => getSupabaseBrowserClient()!;
@@ -64,6 +65,7 @@ function AdminTabs() {
       {tab === 'popups' ? <AllPopups /> : null}
       {tab === 'new' ? <AdminEditor /> : null}
       {tab === 'edit' ? <AdminEditor id={params.get('id')} /> : null}
+      {tab === 'import' ? <AdminImport /> : null}
       {tab === 'promotions' ? <Promotions /> : null}
       {tab === 'stats' ? <Stats /> : null}
     </div>
