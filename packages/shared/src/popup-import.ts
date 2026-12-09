@@ -218,7 +218,8 @@ export function parseImport(text: string, labels: ImportLabels, now: Date = new 
     const names = [col, ...labels.columns[col]].map(norm);
     index[col] = header.findIndex((h) => names.includes(h));
   }
-  const required: ImportColumn[] = ['title', 'category', 'city', 'address', 'start_date', 'end_date'];
+  // No address = shown at the town's center (kibbutzim, moshavim), so it isn't required.
+  const required: ImportColumn[] = ['title', 'category', 'city', 'start_date', 'end_date'];
   const missingColumns = required.filter((c) => index[c] < 0);
   const cityTable: Record<string, string[]> = {};
   for (const [name, slug] of Object.entries(labels.cities)) (cityTable[slug] ??= []).push(name);
@@ -233,7 +234,6 @@ export function parseImport(text: string, labels: ImportLabels, now: Date = new 
     const city = matchName(get('city'), cityTable);
     if (!city) problems.push('city');
     const address = get('address');
-    if (!address) problems.push('address');
     const start = parseDate(get('start_date'), now);
     if (!start) problems.push('start_date');
     const end = parseDate(get('end_date'), now);

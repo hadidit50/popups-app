@@ -2,12 +2,12 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CATEGORY_SLUGS, IMPORT_COLUMNS, LAUNCH_CITIES, parseImport, toCsvLine, type CategorySlug, type ImportDraft, type ImportLabels } from '@whats-poppin/shared';
+import { CATEGORY_SLUGS, IMPORT_COLUMNS, LAUNCH_CITIES, looksLikeMapPoint, parseImport, toCsvLine, type CategorySlug, type ImportDraft, type ImportLabels } from '@whats-poppin/shared';
 import { Button, ButtonLink } from '@/components/Button';
 import { Alert, FormCard, TextArea } from '@/components/Form';
 import { LANGS, getTranslator } from '@/lib/i18n';
 import { useI18n } from '@/lib/i18n-client';
-import { emptyPopupForm, loadCities, savePopupForm, uploadPopupImage, type City, type PopupImageValue } from '@/lib/popup-editor';
+import { cityLabel, emptyPopupForm, loadCities, localityCenter, savePopupForm, uploadPopupImage, type City, type PopupImageValue } from '@/lib/popup-editor';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import styles from './Admin.module.css';
 
@@ -44,7 +44,8 @@ const ddmmyyyy = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function AdminImport() {
-  const { t, tList, lang, city: cityName } = useI18n();
+  const i18n = useI18n();
+  const { t, tList, lang, city: cityName } = i18n;
   const qc = useQueryClient();
   const citiesQuery = useQuery({ queryKey: ['cities'], queryFn: loadCities });
   const cities = useMemo(() => citiesQuery.data ?? [], [citiesQuery.data]);
@@ -120,16 +121,24 @@ export function AdminImport() {
     // Find every address on the map, one at a time (the free map service allows ~1 request a second).
     for (const d of initial) {
       if (run.current !== id) return;
-      if (!d.address || !d.city) continue;
+      if (!d.city) continue;
       const city = cities.find((c) => c.slug === d.city);
+      // No address (kibbutz, moshav): the town's center, no lookup needed.
+      if (!d.address) {
+        const center = await localityCenter(d.city);
+        const town = city ? cityLabel(i18n, city) : d.city;
+        if (run.current === id) patch(d.line, { geo: center ? { state: 'found', ...center, label: t('import.atTownCenter', { city: town }) } : { state: 'notFound' } });
+        continue;
+      }
       patch(d.line, { geo: { state: 'finding' } });
       const started = Date.now();
       try {
-        const q = [d.address, city?.name_he].filter(Boolean).join(', ');
+        // A map link / coordinates is looked up as is; a street address together with the town.
+        const q = looksLikeMapPoint(d.address) ? d.address : [d.address, city?.name_he].filter(Boolean).join(', ');
         const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}&country=${city?.country_code ?? 'IL'}`);
         if (!res.ok) throw new Error();
-        const hit = (await res.json()) as { lat: number; lng: number; label: string };
-        if (run.current === id) patch(d.line, { geo: { state: 'found', ...hit } });
+        const hit = (await res.json()) as { lat: number; lng: number; label: string; point?: boolean };
+        if (run.current === id) patch(d.line, { geo: { state: 'found', lat: hit.lat, lng: hit.lng, label: hit.point ? t('form.pointFromMap') : hit.label } });
       } catch {
         if (run.current === id) patch(d.line, { geo: { state: 'notFound' } });
       }

@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
-import { CATEGORY_LIST, type PopupStatusDb } from '@whats-poppin/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CATEGORY_LIST, looksLikeMapPoint, type PopupStatusDb } from '@whats-poppin/shared';
 import { Button } from '@/components/Button';
 import { FilterChip } from '@/components/Chip';
 import { Alert, FormCard, Segmented, SelectField, TextArea, TextField, formStyles } from '@/components/Form';
@@ -10,6 +10,7 @@ import { CityPicker } from '@/components/CityPicker';
 import { useI18n } from '@/lib/i18n-client';
 import {
   cityItems,
+  localityCenter,
   savePopupForm,
   uploadPopupImage,
   validatePopupForm,
@@ -53,14 +54,18 @@ export function PopupForm({ initial, cities, mode, organizerId, onSaved }: Popup
 
   const findAddress = async () => {
     const city = cities.find((c) => c.slug === v.city_slug);
-    const q = [v.address.trim(), city?.name_he].filter(Boolean).join(', ');
-    if (!v.address.trim()) return;
+    const text = v.address.trim();
+    if (!text) return;
+    // A pasted map link or coordinates is looked up as is; a street address together with the town.
+    const isPoint = looksLikeMapPoint(text);
+    if (v.no_exact_address && !isPoint) return;
+    const q = isPoint ? text : [text, city?.name_he].filter(Boolean).join(', ');
     setGeo('finding');
     try {
       const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}&country=${city?.country_code ?? 'IL'}`);
       if (!res.ok) throw new Error();
-      const hit = (await res.json()) as { lat: number; lng: number; label: string };
-      setV((prev) => ({ ...prev, lat: hit.lat, lng: hit.lng, geocoded_label: hit.label }));
+      const hit = (await res.json()) as { lat: number; lng: number; label: string; point?: boolean };
+      setV((prev) => ({ ...prev, lat: hit.lat, lng: hit.lng, geocoded_label: hit.point ? t('form.pointFromMap') : hit.label }));
       setErrors((e) => ({ ...e, address: undefined }));
       setGeo('idle');
     } catch {
@@ -84,6 +89,34 @@ export function PopupForm({ initial, cities, mode, organizerId, onSaved }: Popup
     setUploading(false);
     if (fileInput.current) fileInput.current.value = '';
   };
+
+  /** Kibbutz / moshav: put the pin at the town's center (a pasted map link can still refine it). */
+  const setNoExactAddress = async (on: boolean) => {
+    setGeo('idle');
+    setErrors((e) => ({ ...e, address: undefined }));
+    if (!on) {
+      setV((prev) => ({ ...prev, no_exact_address: false, lat: null, lng: null, geocoded_label: '' }));
+      return;
+    }
+    // Tick at once; the town's center arrives a moment later.
+    setV((prev) => ({ ...prev, no_exact_address: true, lat: null, lng: null, geocoded_label: '' }));
+    const slug = v.city_slug;
+    const center = slug ? await localityCenter(slug) : null;
+    const label = cityOptions.find((c) => c.value === slug)?.label ?? '';
+    setV((prev) =>
+      prev.no_exact_address && prev.city_slug === slug
+        ? { ...prev, lat: center?.lat ?? null, lng: center?.lng ?? null, geocoded_label: center ? t('form.atTownCenter', { city: label }) : '' }
+        : prev,
+    );
+  };
+
+  // Changing the town moves a "town center" pin along with it.
+  const townKey = v.no_exact_address ? v.city_slug : null;
+  useEffect(() => {
+    if (townKey === null || looksLikeMapPoint(v.address)) return;
+    void setNoExactAddress(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [townKey]);
 
   const submit = async () => {
     const found = validatePopupForm(v, t);
@@ -154,22 +187,43 @@ export function PopupForm({ initial, cities, mode, organizerId, onSaved }: Popup
 
       <FormCard title={t('form.stepPlace')}>
         <CityPicker label={t('form.city')} items={cityOptions} value={v.city_slug} onChange={(slug) => set('city_slug', slug)} error={errors.city_slug} />
+        <label className={styles.check}>
+          <input type="checkbox" checked={v.no_exact_address} onChange={(e) => void setNoExactAddress(e.target.checked)} />
+          {t('form.noExactAddress')}
+        </label>
         <TextField
-          label={t('form.address')}
-          hint={t('form.addressHint')}
+          label={v.no_exact_address ? t('form.directions') : t('form.address')}
+          hint={v.no_exact_address ? t('form.directionsHint') : t('form.addressHint')}
+          optional={v.no_exact_address}
           value={v.address}
           onChange={(e) => {
-            set('address', e.target.value);
-            setV((prev) => ({ ...prev, address: e.target.value, lat: null, lng: null, geocoded_label: '' }));
+            const value = e.target.value;
+            setErrors((er) => ({ ...er, address: undefined }));
+            // Directions text doesn't move the pin; a new street address has to be found again.
+            setV((prev) => (prev.no_exact_address ? { ...prev, address: value } : { ...prev, address: value, lat: null, lng: null, geocoded_label: '' }));
           }}
-          onBlur={() => v.address.trim() && v.lat === null && void findAddress()}
+          onBlur={() => {
+            const text = v.address.trim();
+            if (text && (v.no_exact_address ? looksLikeMapPoint(text) : v.lat === null)) void findAddress();
+          }}
           error={errors.address}
         />
-        <Button variant="secondary" icon="map-marker-radius-outline" onClick={() => void findAddress()} loading={geo === 'finding'}>
-          {t('form.findAddress')}
-        </Button>
+        {!v.no_exact_address ? (
+          <Button variant="secondary" icon="map-marker-radius-outline" onClick={() => void findAddress()} loading={geo === 'finding'}>
+            {t('form.findAddress')}
+          </Button>
+        ) : null}
         {v.lat !== null && v.geocoded_label ? <Alert tone="ok">{t('form.found', { place: v.geocoded_label })}</Alert> : null}
-        {geo === 'notFound' ? <Alert tone="error">{t('form.notFound')}</Alert> : null}
+        {geo === 'notFound' ? (
+          <>
+            <Alert tone="error">{t('form.notFound')}</Alert>
+            {v.city_slug ? (
+              <Button variant="secondary" icon="map-marker-outline" onClick={() => void setNoExactAddress(true)}>
+                {t('form.useTownCenter')}
+              </Button>
+            ) : null}
+          </>
+        ) : null}
       </FormCard>
 
       <FormCard title={t('form.stepTime')}>

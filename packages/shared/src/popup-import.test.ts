@@ -75,7 +75,7 @@ test('import: maps headers in any order and reports problems per row', () => {
   assert.equal(order.category, 'fashion');
   assert.equal(order.hours, null);
   assert.deepEqual(order.problems, ['dates_order']);
-  assert.deepEqual(bad.problems, ['title', 'category', 'city', 'address', 'start_date', 'end_date', 'days', 'hours']);
+  assert.deepEqual(bad.problems, ['title', 'category', 'city', 'start_date', 'end_date', 'days', 'hours']);
   assert.equal(bad.image, '');
 });
 
@@ -85,5 +85,5 @@ test('import: partial category names', () => {
 });
 
 test('import: tells which required columns are missing', () => {
-  assert.deepEqual(parseImport('שם,עיר\nא,חיפה', labels, now).missingColumns, ['category', 'address', 'start_date', 'end_date']);
+  assert.deepEqual(parseImport('שם,עיר\nא,חיפה', labels, now).missingColumns, ['category', 'start_date', 'end_date']);
 });

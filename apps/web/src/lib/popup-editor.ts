@@ -39,6 +39,8 @@ export interface PopupFormValues {
   lat: number | null;
   lng: number | null;
   geocoded_label: string;
+  /** Kibbutz / moshav / open area: no street address, shown at the town's center (or at a pasted map point). Form-only. */
+  no_exact_address: boolean;
   start_date: string;
   end_date: string;
   all_day: boolean;
@@ -77,6 +79,7 @@ export function emptyPopupForm(): PopupFormValues {
     lat: null,
     lng: null,
     geocoded_label: '',
+    no_exact_address: false,
     start_date: today(),
     end_date: new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10),
     all_day: false,
@@ -101,8 +104,8 @@ export function validatePopupForm(v: PopupFormValues, t: (k: string) => string):
   if (v.title.trim().length < 2) e.title = t('form.required');
   if (!v.category) e.category = t('form.required');
   if (!v.city_slug) e.city_slug = t('form.required');
-  if (!v.address.trim()) e.address = t('form.required');
-  else if (v.lat === null || v.lng === null) e.address = t('form.mustFind');
+  if (!v.address.trim() && !v.no_exact_address) e.address = t('form.required');
+  else if (v.lat === null || v.lng === null) e.address = t(v.no_exact_address && !v.city_slug ? 'form.chooseCityFirst' : 'form.mustFind');
   if (!v.start_date) e.start_date = t('form.required');
   if (!v.end_date) e.end_date = t('form.required');
   else if (v.start_date && v.end_date < v.start_date) e.end_date = t('form.datesInvalid');
@@ -131,6 +134,13 @@ export function cityLabel(i18n: { lang: string; city: (slug: string, fallback: s
 /** Items for CityPicker: shown in the visitor's language, findable by Hebrew or English name. */
 export function cityItems(i18n: { lang: string; city: (slug: string, fallback: string) => string }, cities: City[], valueOf: (c: City) => string = (c) => c.slug) {
   return cities.map((c) => ({ value: valueOf(c), label: cityLabel(i18n, c), alt: [c.name_he, c.name_en ?? ''].filter(Boolean) }));
+}
+
+/** Center of a locality (from the full list), for places without a street address. */
+export async function localityCenter(slug: string): Promise<{ lat: number; lng: number } | null> {
+  const list = (await import('@whats-poppin/shared/src/il-localities.json')).default as { slug: string; lat: number; lng: number }[];
+  const hit = list.find((l) => l.slug === slug);
+  return hit ? { lat: hit.lat, lng: hit.lng } : null;
 }
 
 export async function loadCities(): Promise<City[]> {
@@ -189,6 +199,7 @@ export async function loadPopupForm(id: string): Promise<PopupFormValues | null>
     lat: card?.lat ?? null,
     lng: card?.lng ?? null,
     geocoded_label: p.address ?? '',
+    no_exact_address: false,
     start_date: instantToLocalDate(p.starts_at, p.timezone),
     // ends_at is the start of the day after the last day
     end_date: instantToLocalDate(new Date(new Date(p.ends_at).getTime() - 1), p.timezone),
@@ -243,7 +254,8 @@ export async function savePopupForm(
     category: v.category,
     country_code: city.country_code,
     city_id: city.id,
-    address: v.address.trim(),
+    // No street address (kibbutz, moshav): the town's name is the address.
+    address: v.address.trim() || city.name_he,
     location: `SRID=4326;POINT(${v.lng} ${v.lat})`,
     timezone: tz,
     starts_at: startsAt.toISOString(),
