@@ -391,7 +391,7 @@
     "city": "City or town",
     "chooseCity": "Choose a city",
     "address": "Address",
-    "addressHint": "Street and number, or the venue name.",
+    "addressHint": "Street and number, or the name of the place. In a kibbutz or moshav you can also paste a Google Maps or Waze link.",
     "findAddress": "Find the address on the map",
     "finding": "Searching…",
     "found": "Found: {{place}}",
@@ -437,7 +437,14 @@
     "citySearchPlaceholder": "Type a name, e.g. Haifa",
     "cityResults": "{{count}} places found",
     "cityNoResults": "No place with that name. Try another spelling.",
-    "cityChange": "Change the town ({{city}})"
+    "cityChange": "Change the town ({{city}})",
+    "noExactAddress": "No exact address (kibbutz, moshav, open area)",
+    "directions": "How to get there?",
+    "directionsHint": "E.g. next to the dining hall, at the kibbutz entrance. For an exact spot, paste a Google Maps or Waze link here.",
+    "atTownCenter": "the center of {{city}} (no exact address)",
+    "pointFromMap": "the point from the link",
+    "useTownCenter": "Show it at the town center instead",
+    "chooseCityFirst": "Choose the town first."
   },
   "admin": {
     "title": "Admin",
@@ -660,7 +667,7 @@
     "step1": "1. Download the template",
     "step1Body": "Open it in Google Sheets (File → Import) or Excel and fill one row per pop-up. Keep the header row as is. The example row only shows how to fill it in: delete it.",
     "download": "Download the template",
-    "formatHelp": "Dates: 20/12/2026 · Days: Sun-Thu, or Fri, Sat, or empty for every day · Hours: 10:00 and 22:00, or empty if open all day · Instagram: @handle",
+    "formatHelp": "Dates: 20/12/2026 · Days: Sun-Thu, or Fri, Sat, or empty for every day · Hours: 10:00 and 22:00, or empty if open all day · Address: street and number, a Google Maps or Waze link, or empty in a kibbutz/moshav (town center) · Instagram: @handle",
     "step2": "2. Paste the table",
     "step2Body": "In the sheet, select the whole table including the header row, copy and paste it here. You can also upload a CSV file.",
     "pasteLabel": "Table from the sheet",
@@ -674,7 +681,7 @@
     "line": "Row {{line}}",
     "findingAddress": "Finding the address on the map…",
     "addressFound": "Found on the map: {{place}}",
-    "addressNotFound": "Address not found on the map. Try street and number.",
+    "addressNotFound": "Address not found on the map. Write street and number, paste a Google Maps or Waze link, or leave it empty to use the town center.",
     "duplicate": "A pop-up with this name is already on the site. Tick to import it anyway.",
     "include": "Import this row",
     "addPhotos": "Add photos",
@@ -720,6 +727,7 @@
       "address": "Tel Aviv Port",
       "days": "Thu-Sat",
       "instagram": "@vintage_market"
-    }
+    },
+    "atTownCenter": "No address: shown at the center of {{city}}"
   }
 }
