@@ -31,3 +31,20 @@
 .alertError { background: var(--color-error-soft); color: var(--color-error); }
 .alertOk { background: var(--color-open-soft); color: var(--color-open); }
 .alertInfo { background: var(--color-surface); color: var(--color-text); }
+/* City search (CityPicker) */
+.cityResults { list-style: none; display: grid; gap: 2px; border-radius: var(--radius-md); background: var(--color-bg); border: 1px solid var(--color-border); overflow: hidden; }
+.cityOption {
+  width: 100%; min-height: var(--touch); padding-inline: var(--space-sm);
+  display: flex; align-items: center; gap: var(--space-xs);
+  text-align: start; font-size: 1.0625rem; color: var(--color-text);
+}
+.cityOption:hover, .cityOption:focus-visible { background: var(--color-surface); }
+.cityOption svg, .cityChosen svg { color: var(--color-primary); flex: none; }
+.cityChosen {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);
+  min-height: 52px; padding-inline: var(--space-sm) 4px;
+  border-radius: var(--radius-md); border: 1.5px solid var(--color-border-strong); background: var(--color-bg);
+  font-size: 1.0625rem; font-weight: 600;
+}
+.cityChosen > span { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.cityChange { min-height: var(--touch); min-width: var(--touch); padding-inline: var(--space-sm); color: var(--color-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

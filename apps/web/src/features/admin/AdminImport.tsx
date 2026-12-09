@@ -34,6 +34,7 @@ function buildLabels(cities: City[]): ImportLabels {
   const cityNames: Record<string, string> = {};
   for (const c of cities) {
     cityNames[c.name_he] = c.slug;
+    if (c.name_en) cityNames[c.name_en] = c.slug;
     for (const i of all) cityNames[i.city(c.slug, c.name_he)] = c.slug;
   }
   return { columns, categories, cities: cityNames, weekdays: all.map((i) => i.tList('weekdays')) };
@@ -210,7 +211,6 @@ export function AdminImport() {
     return days.length === 7 ? t('import.everyDay') : days.map((d) => names[d]).join(', ');
   };
   const categoryList = CATEGORY_SLUGS.map((s) => t(`categories.${s}`)).join(', ');
-  const cityList = cities.map((c) => cityName(c.slug, c.name_he)).join(', ');
   const fmtDate = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-IL-u-nu-latn' : `${lang}-IL`, { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
 
   if (result) {
@@ -290,7 +290,7 @@ export function AdminImport() {
                   ) : null}
                   {r.problems.map((p) => (
                     <Alert key={p} tone="error">
-                      {t(`import.problems.${p}`, { list: p === 'category' ? categoryList : cityList })}
+                      {t(`import.problems.${p}`, { list: categoryList })}
                     </Alert>
                   ))}
                   {r.geo?.state === 'finding' ? <p className="t-meta t-secondary">{t('import.findingAddress')}</p> : null}

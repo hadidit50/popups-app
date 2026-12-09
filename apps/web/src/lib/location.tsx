@@ -13,7 +13,7 @@ export type LocationState =
   | { kind: 'unset' }
   | { kind: 'locating' }
   | { kind: 'gps'; place: Place }
-  | { kind: 'city'; place: Place; citySlug: string }
+  | { kind: 'city'; place: Place; citySlug: string; name?: { he: string; en: string } }
   | { kind: 'everywhere' }
   | { kind: 'denied' };
 
@@ -26,6 +26,8 @@ interface LocationContextValue {
   ready: boolean;
   requestGps: () => void;
   chooseCity: (slug: string) => void;
+  /** Any locality (from the full list), with its own coordinates and names. */
+  choosePlace: (p: { slug: string; lat: number; lng: number; he: string; en: string }) => void;
   chooseEverywhere: () => void;
 }
 
@@ -76,7 +78,7 @@ async function gpsAllowed(): Promise<boolean> {
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LocationState>({ kind: 'unset' });
   const [ready, setReady] = useState(false);
-  const { t } = useI18n();
+  const { t, city, lang } = useI18n();
 
   const update = useCallback((next: LocationState) => {
     setState(next);
@@ -151,14 +153,20 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     [update],
   );
 
+  const choosePlace = useCallback(
+    (p: { slug: string; lat: number; lng: number; he: string; en: string }) =>
+      update({ kind: 'city', citySlug: p.slug, place: { lat: p.lat, lng: p.lng }, name: { he: p.he, en: p.en } }),
+    [update],
+  );
+
   const chooseEverywhere = useCallback(() => update({ kind: 'everywhere' }), [update]);
 
   const value = useMemo<LocationContextValue>(() => {
     const place = state.kind === 'gps' || state.kind === 'city' ? state.place : null;
     const label =
-      state.kind === 'gps' ? t('location.myLocation') : state.kind === 'city' ? t(`cities.${state.citySlug}`) : state.kind === 'everywhere' ? t('cities.all') : null;
-    return { state, place, label, ready, requestGps, chooseCity, chooseEverywhere };
-  }, [state, ready, requestGps, chooseCity, chooseEverywhere, t]);
+      state.kind === 'gps' ? t('location.myLocation') : state.kind === 'city' ? city(state.citySlug, (lang === 'en' ? state.name?.en : state.name?.he) ?? state.citySlug) : state.kind === 'everywhere' ? t('cities.all') : null;
+    return { state, place, label, ready, requestGps, chooseCity, choosePlace, chooseEverywhere };
+  }, [state, ready, requestGps, chooseCity, choosePlace, chooseEverywhere, t, city, lang]);
 
   return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;
 }

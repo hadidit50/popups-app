@@ -1,13 +1,15 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { CATEGORY_LIST, type PopupStatusDb } from '@whats-poppin/shared';
 import { Button } from '@/components/Button';
 import { FilterChip } from '@/components/Chip';
 import { Alert, FormCard, Segmented, SelectField, TextArea, TextField, formStyles } from '@/components/Form';
 import { Icon, isIconName } from '@/components/Icon';
+import { CityPicker } from '@/components/CityPicker';
 import { useI18n } from '@/lib/i18n-client';
 import {
+  cityItems,
   savePopupForm,
   uploadPopupImage,
   validatePopupForm,
@@ -30,7 +32,9 @@ const MAX_IMAGES = 6;
 
 /** One page, five short sections, big controls. Used by businesses and by the admin panel. */
 export function PopupForm({ initial, cities, mode, organizerId, onSaved }: PopupFormProps) {
-  const { t, tList, city: cityName } = useI18n();
+  const i18n = useI18n();
+  const { t, tList } = i18n;
+  const cityOptions = useMemo(() => cityItems(i18n, cities), [i18n, cities]);
   const [v, setV] = useState<PopupFormValues>(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
@@ -149,14 +153,7 @@ export function PopupForm({ initial, cities, mode, organizerId, onSaved }: Popup
       </FormCard>
 
       <FormCard title={t('form.stepPlace')}>
-        <SelectField label={t('form.city')} value={v.city_slug} onChange={(e) => set('city_slug', e.target.value)} error={errors.city_slug}>
-          <option value="">{t('form.chooseCity')}</option>
-          {cities.map((c) => (
-            <option key={c.slug} value={c.slug}>
-              {cityName(c.slug, c.name_he)}
-            </option>
-          ))}
-        </SelectField>
+        <CityPicker label={t('form.city')} items={cityOptions} value={v.city_slug} onChange={(slug) => set('city_slug', slug)} error={errors.city_slug} />
         <TextField
           label={t('form.address')}
           hint={t('form.addressHint')}

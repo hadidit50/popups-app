@@ -1,18 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LAUNCH_CITIES } from '@whats-poppin/shared';
 import { useI18n } from '@/lib/i18n-client';
 import { useLocation } from '@/lib/location';
 import { Button } from './Button';
+import { CityPicker } from './CityPicker';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import styles from './LocationControls.module.css';
 
+type Locality = { slug: string; he: string; en: string; lat: number; lng: number };
+
+/** Every locality in the country (about 140 KB), loaded only when the picker opens. */
+function useLocalities(open: boolean): Locality[] {
+  const [list, setList] = useState<Locality[]>([]);
+  useEffect(() => {
+    if (!open || list.length) return;
+    let alive = true;
+    void import('@whats-poppin/shared/src/il-localities.json').then((m) => alive && setList(m.default as Locality[]));
+    return () => {
+      alive = false;
+    };
+  }, [open, list.length]);
+  return list;
+}
+
 /** City picker + "use my location", in a sheet. */
 export function LocationSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n();
-  const { state, requestGps, chooseCity, chooseEverywhere } = useLocation();
+  const { state, requestGps, chooseCity, choosePlace, chooseEverywhere } = useLocation();
+  const localities = useLocalities(open);
+  const { lang, city } = useI18n();
+  const items = useMemo(
+    () => localities.map((l) => ({ value: l.slug, label: city(l.slug, lang === 'en' ? l.en : l.he), alt: [l.he, l.en] })),
+    [localities, lang, city],
+  );
   const currentCity = state.kind === 'city' ? state.citySlug : null;
   return (
     <Sheet open={open} onClose={onClose} title={t('location.sheetTitle')} description={t('location.sheetBody')}>
@@ -27,6 +50,17 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
       >
         {t('location.useMyLocation')}
       </Button>
+      <CityPicker
+        label={t('location.searchLabel')}
+        items={items}
+        value=""
+        onChange={(slug) => {
+          const l = localities.find((x) => x.slug === slug);
+          if (l) choosePlace(l);
+          onClose();
+        }}
+      />
+      <p className="t-meta-strong t-secondary">{t('location.popular')}</p>
       <ul className={styles.cities}>
         {LAUNCH_CITIES.map((c) => (
           <li key={c.slug}>
